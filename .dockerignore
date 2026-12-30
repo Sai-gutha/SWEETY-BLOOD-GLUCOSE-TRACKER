@@ -1,0 +1,9 @@
+**
+!package*.json
+!client
+!client/**
+client/dist
+!server
+!server/**
+!shared
+!shared/**

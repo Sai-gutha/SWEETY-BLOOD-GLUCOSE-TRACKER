@@ -175,7 +175,7 @@ select,
   z-index: 1;
   padding-bottom: 43vh;
 }
-.intro h1 {
+.intro h2 {
   font-size: clamp(32px, 3.65vw, 64px);
   letter-spacing: -0.055em;
   line-height: 1.12;

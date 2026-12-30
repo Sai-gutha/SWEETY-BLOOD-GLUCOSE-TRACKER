@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "./db.js";
-import { fields, slotOrder } from "./readings.js";
+import { slotOrder } from "./readings.js";
 import { dateError } from "../../shared/validation.js";
 import { today, send, fail } from "./utils.js";
 export const reports = Router();
@@ -27,13 +27,20 @@ reports.get("/:period", async (req, res) => {
     );
     return send(res, rows);
   }
+  // Build the daily list in the same query so the numbers and rows agree.
   const list =
     period === "daily"
-      ? `,coalesce(json_agg(r ORDER BY ${slotOrder.replace("time_slot", '"timeSlot"')}),'[]') AS readings`
+      ? `,
+    coalesce(json_agg(json_build_object(
+      'id', id, 'date', reading_date, 'timeSlot', time_slot, 'value', glucose_value
+    ) ORDER BY ${slotOrder}), '[]') AS readings`
       : "";
   const { rows } = await pool.query(
-    `SELECT ${start} AS "startDate", ${end} AS "endDate", min(value) AS lowest,max(value) AS highest,round(avg(value),1)::float AS average,count(*)::int AS count ${list}
- FROM (SELECT ${fields} ${where}) r`,
+    `SELECT ${start} AS "startDate", ${end} AS "endDate",
+       min(glucose_value) AS lowest, max(glucose_value) AS highest,
+       round(avg(glucose_value),1)::float AS average, count(*)::int AS count
+       ${list}
+     ${where}`,
     args,
   );
   send(res, rows[0]);

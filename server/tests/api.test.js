@@ -6,6 +6,8 @@ import { app } from "../src/app.js";
 import { pool, setup } from "../src/db.js";
 import { slots } from "../../shared/validation.js";
 
+if (process.env.NODE_ENV !== "test")
+  throw Error("Refusing to run outside test mode");
 const origin = process.env.CLIENT_URL;
 const agent = () => request.agent(app).set("Origin", origin);
 const a = agent(),
@@ -253,3 +255,34 @@ it.each(["page=-1", "limit=0", "limit=101", "page=1.5", "page=x"])(
   "rejects %s",
   (query) => a.get("/api/readings?" + query).expect(400),
 );
+it("moves an existing reading to a new day and slot without changing ownership", async () => {
+  const item = (await report("daily", "2024-03-01")).readings[0];
+  const next = { date: "2024-03-02", timeSlot: "after_dinner", value: 127 };
+  const { body } = await a
+    .put("/api/readings/" + item.id)
+    .send({ ...next, user_id: -1 })
+    .expect(200);
+  expect(body.data).toEqual({ ...next, id: item.id });
+  expect((await report("daily", "2024-03-01")).readings).toEqual([]);
+  expect((await report("daily", next.date)).readings).toEqual([body.data]);
+});
+it("rejects invalid values during edits and preserves the original", async () => {
+  const [item] = (await report("daily")).readings;
+  await a
+    .put("/api/readings/" + item.id)
+    .send({ ...item, value: 601 })
+    .expect(400);
+  expect((await a.get("/api/readings/" + item.id)).body.data).toEqual(item);
+});
+it("handles malformed JSON without leaking the parser error", async () => {
+  const res = await a
+    .post("/api/readings")
+    .type("json")
+    .send('{"bad":')
+    .expect(400);
+  expect(res.body).toEqual({ success: false, message: "Invalid request." });
+});
+it("rejects unknown sort orders and reversed dates", async () => {
+  await a.get("/api/readings?sort=foo").expect(400);
+  await a.get("/api/readings?from=2024-02-02&to=2024-01-01").expect(400);
+});

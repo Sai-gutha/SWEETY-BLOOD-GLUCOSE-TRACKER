@@ -80,11 +80,11 @@ export default function Account({ register, onLogin }) {
       <aside>
         <Brand />
         <div className="intro">
-          <h1>
+          <h2>
             Your glucose diary,
             <br />
             one day at a time.
-          </h1>
+          </h2>
           <p>Log your readings and see how they change throughout the month.</p>
         </div>
         <Landscape />

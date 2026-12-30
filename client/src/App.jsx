@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { NavLink, Routes, Route, Navigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -9,11 +9,13 @@ import {
 import { Brand } from "./components/Brand";
 import { api } from "./api";
 import Account from "./pages/Account";
-import Dashboard from "./pages/Dashboard";
+
 import History from "./pages/History";
-import Reports from "./pages/Reports";
+
 import ReadingDialog from "./components/ReadingDialog";
 
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Reports = lazy(() => import("./pages/Reports"));
 export default function App() {
   const [session, setSession] = useState(),
     [error, setError] = useState("");
@@ -29,7 +31,15 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!session?.user) return;
-    const timer = setInterval(() => refresh().catch(() => {}), 60000);
+    const timer = setInterval(() => {
+      api("/auth/session")
+        .then((next) =>
+          setSession((current) =>
+            current?.user?.id === session.user.id ? next : current,
+          ),
+        )
+        .catch(() => {});
+    }, 60000);
     return () => clearInterval(timer);
   }, [session?.user?.id]);
   if (!session)
@@ -113,15 +123,17 @@ function Workspace({ user, today, zone, logout }) {
         </div>
       </header>
       <main className="wrap content">
-        <Routes>
-          <Route
-            path="/"
-            element={<Dashboard {...props} name={user.name.split(" ")[0]} />}
-          />
-          <Route path="/readings" element={<History {...props} />} />
-          <Route path="/reports" element={<Reports {...props} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Routes>
+            <Route
+              path="/"
+              element={<Dashboard {...props} name={user.name.split(" ")[0]} />}
+            />
+            <Route path="/readings" element={<History {...props} />} />
+            <Route path="/reports" element={<Reports {...props} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
         <footer>Glucose in mg/dL · Calendar time zone: {zone}</footer>
       </main>
       {dialog && (

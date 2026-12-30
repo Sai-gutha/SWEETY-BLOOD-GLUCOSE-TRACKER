@@ -13,7 +13,11 @@ async function shot(p, name, target) {
   await p.locator(".toast").waitFor({ state: "hidden" });
   const path = "screenshots/" + name + ".png";
   if (target) await target.screenshot({ path });
-  else await p.screenshot({ path, fullPage: true });
+  else
+    await p.screenshot({
+      path,
+      fullPage: !(await p.getByRole("dialog").isVisible()),
+    });
 }
 async function login(p, email, pass = password) {
   await expect(p.getByText("Welcome back")).toBeVisible();

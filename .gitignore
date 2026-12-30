@@ -1,0 +1,13 @@
+node_modules/
+.env*
+!.env.example
+*.pem
+*.key
+*.log
+*.tmp
+dist/
+coverage/
+.DS_Store
+test-results/
+playwright-report/
+INTERVIEW_PREPARATION.md

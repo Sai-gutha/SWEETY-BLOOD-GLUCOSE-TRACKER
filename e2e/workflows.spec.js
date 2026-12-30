@@ -121,6 +121,7 @@ test("demo trend, navigation, history, responsive layouts and screenshots", asyn
   await expect(label(p, "Email address")).toBeVisible();
   await shot(p, "01-login");
   await p.getByRole("link", { name: "Create account" }).click();
+  await expect(label(p, "Full name")).toBeVisible();
   await shot(p, "02-register");
   await p.getByRole("link", { name: "Sign in" }).click();
   await login(p, "demo@sweety.example", "SweetyDemo123!");
@@ -128,6 +129,12 @@ test("demo trend, navigation, history, responsive layouts and screenshots", asyn
   await expect(p.locator(".recharts-area-dot").first()).toBeVisible();
   await shot(p, "03-dashboard");
   await shot(p, "10-glucose-chart", p.locator(".chart"));
+  await p.locator(".recharts-area-dot").first().hover({ force: true });
+  await expect(p.locator(".recharts-tooltip-wrapper")).toContainText(
+    /\d+\.\d mg\/dL/,
+  );
+  await p.mouse.move(0, 0);
+  const selected = await label(p, "Selected date").inputValue();
   await click(p, "Add Reading");
   await shot(p, "04-add-reading");
   await label(p, "Glucose value (mg/dL)").fill("601");
@@ -158,6 +165,11 @@ test("demo trend, navigation, history, responsive layouts and screenshots", asyn
   await expect(p.locator("tbody tr").first()).toContainText("After lunch");
   await label(p, "Sort by date").selectOption("asc");
   await click(p, "Clear filters");
+  await label(p, "From date").fill(selected);
+  await label(p, "To date").fill(selected);
+  await expect(p.locator("tbody tr")).toHaveCount(3);
+  await click(p, "Clear filters");
+  await expect(p.locator("tbody tr")).toHaveCount(12);
   await p.getByRole("link", { name: "Reports" }).click();
   await expect(p.locator(".report")).toHaveCount(3);
   await shot(p, "08-daily-report", p.locator(".report").first());

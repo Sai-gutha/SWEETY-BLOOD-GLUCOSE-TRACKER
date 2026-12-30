@@ -1,3 +1,4 @@
+import { reports } from "./reports.js";
 import { readings } from "./readings.js";
 import express from "express";
 import helmet from "helmet";
@@ -28,6 +29,7 @@ app.get("/api/health", async (req, res) => {
 });
 app.use("/api/auth", auth);
 app.use("/api", protect);
+app.use("/api/reports", reports);
 app.use("/api/readings", readings);
 app.use(() => fail(404, "Not found."));
 // Express requires all four arguments for error handlers.
@@ -38,12 +40,10 @@ app.use((error, req, res, next) => {
     : error.status >= 400 && error.status < 500
       ? 400
       : 500;
-  res
-    .status(status)
-    .json({
-      success: false,
-      message:
-        error.publicMessage ||
-        (status === 400 ? "Invalid request." : "Unexpected server error."),
-    });
+  res.status(status).json({
+    success: false,
+    message:
+      error.publicMessage ||
+      (status === 400 ? "Invalid request." : "Unexpected server error."),
+  });
 });
